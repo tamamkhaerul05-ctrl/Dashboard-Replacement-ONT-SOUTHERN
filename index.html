@@ -1,345 +1,403 @@
 <!DOCTYPE html>
-<html lang="id" class="light">
+<html lang="id" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Replace ONT Southern - Dashboard</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <title>Replace ONT Southern - Live Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#0f172a',
+                        cardbg: '#1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Alpine.js untuk interaktivitas -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Chart.js untuk Grafik -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <style>
-        body { font-family: system-ui, -apple-system, sans-serif; }
-    </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
-    <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+<body class="bg-slate-900 text-slate-100 min-h-screen p-4 md:p-6 font-sans" x-data="{ darkMode: true, activeTab: 'progres' }">
+
+    <div class="max-w-7xl mx-auto space-y-6">
         
-        <!-- Top Header Bar -->
-        <header class="flex flex-col md:flex-row justify-between items-start md:items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-xs gap-4">
+        <!-- HEADER -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-800/50 p-4 rounded-xl border border-slate-700/50 backdrop-blur-sm gap-4">
             <div>
-                <h1 class="text-2xl font-black text-indigo-900 dark:text-indigo-400 tracking-tight flex items-center gap-2">
-                    <span class="w-2.5 h-7 bg-indigo-600 rounded-full inline-block"></span> REPLACE ONT SOUTHERN
+                <h1 class="text-xl md:text-2xl font-bold flex items-center gap-2">
+                    <span class="w-3 h-3 bg-blue-500 rounded-full inline-block"></span>
+                    Replace ONT SOUTHERN
                 </h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">JAKSEL & JAKTIM • Live dari Google Sheet (Revalidate 5 menit)</p>
+                <p class="text-xs md:text-sm text-slate-400 mt-0.5">JAKSEL & JAKTIM - live dari Google Sheet (revalidate 5 menit)</p>
             </div>
+            
             <div class="flex flex-wrap items-center gap-3">
-                <span id="fetch-time" class="text-xs text-slate-400 bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-lg">Memuat waktu...</span>
-                <div class="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl text-xs font-medium">
-                    <button onclick="setTheme('dark')" id="btn-dark" class="px-3 py-1 rounded-lg transition">Dark</button>
-                    <button onclick="setTheme('light')" id="btn-light" class="px-3 py-1 rounded-lg transition">Light</button>
+                <span class="text-xs text-slate-400">fetched 24/7/2026, 02.03.44 WIB</span>
+                <!-- Tombol Tema -->
+                <div class="bg-slate-700 p-1 rounded-lg flex text-xs">
+                    <button @click="darkMode = true" :class="darkMode ? 'bg-slate-900 text-white shadow' : 'text-slate-400'" class="px-3 py-1 rounded-md transition">Dark</button>
+                    <button @click="darkMode = false" :class="!darkMode ? 'bg-white text-slate-900 shadow' : 'text-slate-400'" class="px-3 py-1 rounded-md transition">Light</button>
+                    <button class="px-3 py-1 rounded-md text-slate-400">Neon</button>
                 </div>
-                <button onclick="loadSheetData()" class="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition shadow-md shadow-indigo-600/20 cursor-pointer">
-                    🔄 Refresh data
+                <!-- Tombol Refresh Data -->
+                <button onclick="location.reload()" class="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition shadow-sm">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Refresh data
                 </button>
             </div>
         </header>
 
-        <!-- Navigation Tabs / Filters -->
-        <div class="flex flex-wrap items-center gap-2">
-            <button class="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl shadow-xs">Progres Harian STO</button>
-            <button class="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold rounded-xl hover:bg-slate-300 transition cursor-pointer">Data All</button>
+        <!-- SUB HEADER NAV -->
+        <div class="flex gap-2 border-b border-slate-700 pb-3">
+            <button @click="activeTab = 'progres'" :class="activeTab === 'progres' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition">
+                Progres Harian STO
+            </button>
+            <button @click="activeTab = 'all'" :class="activeTab === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition">
+                Data All
+            </button>
         </div>
 
-        <!-- Section: DATA TACTICAL CARDS -->
+        <!-- BAGIAN 1: KARTU METRIK / DATA TACTICAL -->
         <section class="space-y-3">
-            <h3 class="text-xs font-bold tracking-wider text-slate-400 uppercase flex items-center gap-2">
-                <span class="w-1.5 h-1.5 bg-indigo-500 rounded-full"></span> DATA TACTICAL
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+            <h2 class="text-xs font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 bg-blue-400 rounded-full"></span> DATA TACTICAL
+            </h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                 <!-- TOTAL -->
-                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex flex-col justify-between shadow-sm">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase">TOTAL</span>
-                        <h2 id="card-total" class="text-3xl font-black mt-1 text-slate-900 dark:text-white">641</h2>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">progres hari ini</p>
+                        <p class="text-xs font-semibold text-slate-400 tracking-wider">TOTAL</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-1">641</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">progres hari ini</p>
                     </div>
-                    <div class="mt-4 space-y-1 text-xs">
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Premium</span><span>449</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Dual Band</span><span>185</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tidak Berhasil Ukur</span><span>7</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tanpa tipe</span><span>0</span></div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/50 space-y-1 text-xs">
+                        <p class="text-slate-400 font-medium text-[10px]">ONT YG DIBUTUHKAN UTK REPLACE</p>
+                        <div class="flex justify-between text-slate-300"><span>Premium</span><span class="font-semibold">449</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Dual Band</span><span class="font-semibold">185</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Tidak Berhasil Ukur</span><span class="font-semibold">7</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Tanpa tipe</span><span class="font-semibold">0</span></div>
                     </div>
                 </div>
 
                 <!-- OPEN -->
-                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex flex-col justify-between shadow-sm">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase">OPEN</span>
-                        <h2 id="card-open" class="text-3xl font-black mt-1 text-amber-600 dark:text-amber-400">262</h2>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">belum tersentuh</p>
+                        <p class="text-xs font-semibold text-slate-400 tracking-wider">OPEN</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-1">262</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">belum tersentuh</p>
                     </div>
-                    <div class="mt-4 space-y-1 text-xs">
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Premium</span><span>217</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Dual Band</span><span>44</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tidak Berhasil Ukur</span><span>1</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tanpa tipe</span><span>0</span></div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/50 space-y-1 text-xs">
+                        <p class="text-slate-400 font-medium text-[10px]">ONT YG DIBUTUHKAN UTK REPLACE</p>
+                        <div class="flex justify-between text-slate-300"><span>Premium</span><span class="font-semibold">217</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Dual Band</span><span class="font-semibold">44</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Tidak Berhasil Ukur</span><span class="font-semibold">1</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Tanpa tipe</span><span class="font-semibold">0</span></div>
                     </div>
                 </div>
 
                 <!-- ASSIGN -->
-                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex flex-col justify-between shadow-sm">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase">ASSIGN</span>
-                        <h2 id="card-assign" class="text-3xl font-black mt-1 text-blue-600 dark:text-blue-400">122</h2>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">ditugaskan</p>
+                        <p class="text-xs font-semibold text-slate-400 tracking-wider">ASSIGN</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-1">122</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">ditugaskan</p>
                     </div>
-                    <div class="mt-4 space-y-1 text-xs">
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Premium</span><span>90</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Dual Band</span><span>31</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tidak Berhasil Ukur</span><span>1</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tanpa tipe</span><span>0</span></div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/50 space-y-1 text-xs">
+                        <p class="text-slate-400 font-medium text-[10px]">ONT YG DIBUTUHKAN UTK REPLACE</p>
+                        <div class="flex justify-between text-slate-300"><span>Premium</span><span class="font-semibold">90</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Dual Band</span><span class="font-semibold">31</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Tidak Berhasil Ukur</span><span class="font-semibold">1</span></div>
+                        <div class="flex justify-between text-slate-300"><span>Tanpa tipe</span><span class="font-semibold">0</span></div>
                     </div>
                 </div>
 
                 <!-- KENDALA -->
-                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex flex-col justify-between shadow-sm">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase">KENDALA</span>
-                        <h2 id="card-kendala" class="text-3xl font-black mt-1 text-rose-600 dark:text-rose-400">94</h2>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">butuh follow-up</p>
+                        <p class="text-xs font-semibold text-slate-400 tracking-wider">KENDALA</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-1">94</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">butuh follow-up</p>
                     </div>
-                    <div class="mt-4 space-y-1 text-xs border-t border-slate-100 dark:border-slate-700 pt-2">
-                        <span class="text-[10px] text-slate-400 block font-semibold mb-1">JENIS KENDALA</span>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>(tanpa keterangan)</span><span>94</span></div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/50 space-y-1 text-xs">
+                        <p class="text-slate-400 font-medium text-[10px]">JENIS KENDALA</p>
+                        <div class="flex justify-between text-slate-300"><span>(tanpa keterangan)</span><span class="font-semibold">94</span></div>
                     </div>
                 </div>
 
                 <!-- COMPLETE -->
-                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex flex-col justify-between shadow-sm">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase">COMPLETE</span>
-                        <h2 id="card-complete" class="text-3xl font-black mt-1 text-emerald-600 dark:text-emerald-400">22</h2>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">selesai / complete</p>
+                        <p class="text-xs font-semibold text-slate-400 tracking-wider">COMPLETE</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-1">22</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">selesai / complete</p>
                     </div>
-                    <div class="mt-4 space-y-1 text-xs border-t border-slate-100 dark:border-slate-700 pt-2">
-                        <span class="text-[10px] text-slate-400 block font-semibold mb-1">BREAKDOWN PER STO</span>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>KLD</span><span>9</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>JAG</span><span>6</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>RMG</span><span>5</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>KBY</span><span>2</span></div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/50 space-y-1 text-xs">
+                        <p class="text-slate-400 font-medium text-[10px]">BREAKDOWN PER STO</p>
+                        <div class="flex justify-between text-slate-300"><span>KLD</span><span class="font-semibold">9</span></div>
+                        <div class="flex justify-between text-slate-300"><span>JAG</span><span class="font-semibold">6</span></div>
+                        <div class="flex justify-between text-slate-300"><span>RMG</span><span class="font-semibold">5</span></div>
+                        <div class="flex justify-between text-slate-300"><span>KBY</span><span class="font-semibold">2</span></div>
                     </div>
                 </div>
 
                 <!-- CLOSE -->
-                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 flex flex-col justify-between shadow-sm">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase">CLOSE</span>
-                        <h2 id="card-close" class="text-3xl font-black mt-1 text-purple-600 dark:text-purple-400">141</h2>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">22.0% dari total</p>
+                        <p class="text-xs font-semibold text-slate-400 tracking-wider">CLOSE</p>
+                        <h3 class="text-3xl font-extrabold text-white mt-1">141</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">22.0% dari total</p>
                     </div>
-                    <div class="mt-4 space-y-1 text-xs border-t border-slate-100 dark:border-slate-700 pt-2">
-                        <span class="text-[10px] text-slate-400 block font-semibold mb-1">BREAKDOWN PER STO</span>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>RMG</span><span>41</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>JAG</span><span>33</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>PSM</span><span>27</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>KBY</span><span>24</span></div>
-                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>KLD</span><span>16</span></div>
+                    <div class="mt-4 pt-3 border-t border-slate-700/50 space-y-1 text-xs">
+                        <p class="text-slate-400 font-medium text-[10px]">BREAKDOWN PER STO</p>
+                        <div class="flex justify-between text-slate-300"><span>RMG</span><span class="font-semibold">41</span></div>
+                        <div class="flex justify-between text-slate-300"><span>JAG</span><span class="font-semibold">33</span></div>
+                        <div class="flex justify-between text-slate-300"><span>PSM</span><span class="font-semibold">27</span></div>
+                        <div class="flex justify-between text-slate-300"><span>KBY</span><span class="font-semibold">24</span></div>
+                        <div class="flex justify-between text-slate-300"><span>KLD</span><span class="font-semibold">16</span></div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Section: LAPORAN HARIAN & DISTRIBUSI -->
+        <!-- BAGIAN 2: LAPORAN HARIAN & DIAGRAM -->
         <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Table Laporan Harian -->
-            <div class="lg:col-span-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-xs space-y-4">
+            <!-- Tabel Laporan Harian -->
+            <div class="lg:col-span-2 bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 shadow-sm space-y-3">
                 <div class="flex justify-between items-center">
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">LAPORAN HARIAN</h3>
-                        <h2 class="text-sm font-bold text-slate-800 dark:text-white mt-0.5">DATA PROGRES GDOC</h2>
-                    </div>
-                    <span id="current-date-str" class="text-xs text-slate-400">-</span>
+                    <h2 class="text-xs font-bold tracking-wider text-slate-400 uppercase">LAPORAN HARIAN</h2>
+                    <span class="text-xs text-slate-400">24 Juli 2026 pukul 02:50 WIB</span>
                 </div>
+                <p class="text-xs text-slate-400">DATA PROGRES QDOC</p>
+
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border-collapse">
+                    <table class="w-full text-left text-xs">
                         <thead>
-                            <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-400 uppercase">
-                                <th class="py-3 px-2">SERVICE AREA</th>
-                                <th class="py-3 px-2 text-center">DISTRIBUSI</th>
-                                <th class="py-3 px-2 text-center">ONGOING</th>
-                                <th class="py-3 px-2 text-center">RESCH MANJA</th>
-                                <th class="py-3 px-2 text-center">KENDALA</th>
-                                <th class="py-3 px-2 text-center">SUKSES HI</th>
-                                <th class="py-3 px-2 text-center">% SUKSES</th>
-                                <th class="py-3 px-2 text-center">JML TEK REPLACE</th>
-                                <th class="py-3 px-2 text-center">TEKNISI HADIR HI</th>
-                                <th class="py-3 px-2 text-center">GAP TEKNISI</th>
-                                <th class="py-3 px-2 text-center">PRODUKTIVITAS</th>
+                            <tr class="bg-slate-700/50 text-slate-300 border-b border-slate-700">
+                                <th class="p-2.5">SERVICE AREA</th>
+                                <th class="p-2.5 text-center">DISTRIBUSI</th>
+                                <th class="p-2.5 text-center">ONGOING</th>
+                                <th class="p-2.5 text-center">RESCH MANJA</th>
+                                <th class="p-2.5 text-center">KENDALA</th>
+                                <th class="p-2.5 text-center">SUKSES HI</th>
+                                <th class="p-2.5 text-center">% SUKSES</th>
+                                <th class="p-2.5 text-center">JML TEK REPLACE</th>
+                                <th class="p-2.5 text-center">TEKNISI HADIR HI</th>
+                                <th class="p-2.5 text-center">GAP TEKNISI</th>
+                                <th class="p-2.5 text-center">PRODUKTIVITAS</th>
                             </tr>
                         </thead>
-                        <tbody id="report-table-body" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-700 dark:text-slate-200 font-medium">
-                            <!-- Dynamic rows -->
+                        <tbody class="divide-y divide-slate-700/50 text-slate-300">
+                            <tr>
+                                <td class="p-2.5 font-medium">JAKAGARSA</td>
+                                <td class="p-2.5 text-center">98</td>
+                                <td class="p-2.5 text-center">16</td>
+                                <td class="p-2.5 text-center">-</td>
+                                <td class="p-2.5 text-center">42</td>
+                                <td class="p-2.5 text-center">40</td>
+                                <td class="p-2.5 text-center">41%</td>
+                                <td class="p-2.5 text-center">45</td>
+                                <td class="p-2.5 text-center">25</td>
+                                <td class="p-2.5 text-center text-red-400">-20</td>
+                                <td class="p-2.5 text-center">1.6</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 font-medium">KEBAYORAN</td>
+                                <td class="p-2.5 text-center">162</td>
+                                <td class="p-2.5 text-center">133</td>
+                                <td class="p-2.5 text-center">-</td>
+                                <td class="p-2.5 text-center">-</td>
+                                <td class="p-2.5 text-center">29</td>
+                                <td class="p-2.5 text-center">18%</td>
+                                <td class="p-2.5 text-center">27</td>
+                                <td class="p-2.5 text-center">25</td>
+                                <td class="p-2.5 text-center text-red-400">-2</td>
+                                <td class="p-2.5 text-center">1.2</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 font-medium">KLENDER</td>
+                                <td class="p-2.5 text-center">89</td>
+                                <td class="p-2.5 text-center">40</td>
+                                <td class="p-2.5 text-center">7</td>
+                                <td class="p-2.5 text-center">14</td>
+                                <td class="p-2.5 text-center">28</td>
+                                <td class="p-2.5 text-center">31%</td>
+                                <td class="p-2.5 text-center">18</td>
+                                <td class="p-2.5 text-center">19</td>
+                                <td class="p-2.5 text-center text-emerald-400">+1</td>
+                                <td class="p-2.5 text-center">1.5</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 font-medium">PASAR MINGGU</td>
+                                <td class="p-2.5 text-center">105</td>
+                                <td class="p-2.5 text-center">65</td>
+                                <td class="p-2.5 text-center">-</td>
+                                <td class="p-2.5 text-center">-</td>
+                                <td class="p-2.5 text-center">41</td>
+                                <td class="p-2.5 text-center">39%</td>
+                                <td class="p-2.5 text-center">25</td>
+                                <td class="p-2.5 text-center">13</td>
+                                <td class="p-2.5 text-center text-red-400">-12</td>
+                                <td class="p-2.5 text-center">3.2</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 font-medium">RAWAMANGUN</td>
+                                <td class="p-2.5 text-center">186</td>
+                                <td class="p-2.5 text-center">143</td>
+                                <td class="p-2.5 text-center">-</td>
+                                <td class="p-2.5 text-center">-</td>
+                                <td class="p-2.5 text-center">43</td>
+                                <td class="p-2.5 text-center">23%</td>
+                                <td class="p-2.5 text-center">27</td>
+                                <td class="p-2.5 text-center">13</td>
+                                <td class="p-2.5 text-center text-red-400">-14</td>
+                                <td class="p-2.5 text-center">3.3</td>
+                            </tr>
+                            <tr class="bg-slate-700/45 font-bold border-t border-slate-600">
+                                <td class="p-2.5">Σ TOTAL</td>
+                                <td class="p-2.5 text-center">641</td>
+                                <td class="p-2.5 text-center">397</td>
+                                <td class="p-2.5 text-center">7</td>
+                                <td class="p-2.5 text-center">56</td>
+                                <td class="p-2.5 text-center">181</td>
+                                <td class="p-2.5 text-center">28%</td>
+                                <td class="p-2.5 text-center">142</td>
+                                <td class="p-2.5 text-center">95</td>
+                                <td class="p-2.5 text-center text-red-400">-47</td>
+                                <td class="p-2.5 text-center">1.9</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
-                <p class="text-[10px] text-slate-400 leading-relaxed">
-                    Distribusi = total progres hari ini - Ongoing / Resch Manja / Kendala / Sukses HI dari kolom Has11 Follow Up • Jumlah Teknisi dari sheet STOCK ONT • GAP TEKNISI = Teknisi Hadir HI - Jml Tek Replace • Produktivitas = Sukses HI / Jumlah Teknisi
-                </p>
+                <p class="text-[11px] text-slate-400 italic">Distribusi = total progres hari ini - Ongoing / Resch Manja / Kendala / Sukses HI dari kolom Hasi: Follow Up - Jumlah Teknisi dari sheet ONT - GAP TEKNISI - Teknisi Hadir HI - Jml Tek Replace - Produktivitas = Sukses HI / Jumlah Teknisi - klik angka untuk list detail.</p>
             </div>
 
-            <!-- Chart Distribusi Per Service Area -->
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-xs flex flex-col justify-between">
-                <div>
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">DISTRIBUSI PER SERVICE AREA</h3>
-                    <div class="h-64 relative flex items-center justify-center">
-                        <canvas id="serviceAreaChart"></canvas>
-                    </div>
+            <!-- Distribusi Per Service Area (Donut Chart) -->
+            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+                <h2 class="text-xs font-bold tracking-wider text-slate-400 uppercase">DISTRIBUSI PER SERVICE AREA</h2>
+                <div class="relative w-48 h-48 mx-auto my-auto">
+                    <canvas id="serviceAreaChart"></canvas>
                 </div>
-                <div id="service-legend" class="mt-4 space-y-2 text-xs">
-                    <!-- Legend dynamic -->
+                <div class="space-y-1 text-xs pt-3 border-t border-slate-700/50">
+                    <div class="flex justify-between items-center"><span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span> JAGAKARSA</span><span class="font-semibold">98 (15%)</span></div>
+                    <div class="flex justify-between items-center"><span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-yellow-400"></span> KEBAYORAN</span><span class="font-semibold">162 (25%)</span></div>
+                    <div class="flex justify-between items-center"><span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-pink-500"></span> KLENDER</span><span class="font-semibold">89 (14%)</span></div>
+                    <div class="flex justify-between items-center"><span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> PASAR MINGGU</span><span class="font-semibold">105 (17%)</span></div>
+                    <div class="flex justify-between items-center"><span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-500"></span> RAWAMANGUN</span><span class="font-semibold">186 (29%)</span></div>
                 </div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 3: STOCK ONT & JADWAL MANJA -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Stock ONT WH -->
+            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 shadow-sm space-y-3">
+                <h2 class="text-xs font-bold tracking-wider text-slate-400 uppercase">STOCK ONT WH (PER SERVICE AREA)</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="bg-slate-700/50 text-slate-300 border-b border-slate-700">
+                                <th class="p-2.5">SERVICE AREA</th>
+                                <th class="p-2.5 text-right">PREMIUM</th>
+                                <th class="p-2.5 text-right">DUAL BAND</th>
+                                <th class="p-2.5 text-right">JUMLAH TEKNISI</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700/50 text-slate-300">
+                            <tr><td class="p-2.5">JAKAGARSA</td><td class="p-2.5 text-right font-medium">53</td><td class="p-2.5 text-right font-medium">84</td><td class="p-2.5 text-right font-medium text-cyan-400">25</td></tr>
+                            <tr><td class="p-2.5">KEBAYORAN</td><td class="p-2.5 text-right font-medium">24</td><td class="p-2.5 text-right font-medium">110</td><td class="p-2.5 text-right font-medium text-cyan-400">25</td></tr>
+                            <tr><td class="p-2.5">PASAR MINGGU</td><td class="p-2.5 text-right font-medium">69</td><td class="p-2.5 text-right font-medium">102</td><td class="p-2.5 text-right font-medium text-cyan-400">13</td></tr>
+                            <tr><td class="p-2.5">KLENDER</td><td class="p-2.5 text-right font-medium">24</td><td class="p-2.5 text-right font-medium">99</td><td class="p-2.5 text-right font-medium text-cyan-400">19</td></tr>
+                            <tr><td class="p-2.5">RAWAMANGUN</td><td class="p-2.5 text-right font-medium">40</td><td class="p-2.5 text-right font-medium">74</td><td class="p-2.5 text-right font-medium text-cyan-400">13</td></tr>
+                            <tr class="bg-slate-700/45 font-bold border-t border-slate-600">
+                                <td class="p-2.5">TOTAL</td>
+                                <td class="p-2.5 text-right">210</td>
+                                <td class="p-2.5 text-right">440</td>
+                                <td class="p-2.5 text-right text-cyan-400">95</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-[11px] text-slate-400 italic">sumber: sheet STOCK ONT - Premium / Dual Band (stok WH) - Jumlah Teknisi</p>
+            </div>
+
+            <!-- Jadwal Manja -->
+            <div class="bg-slate-800/80 border border-slate-700/60 rounded-xl p-4 shadow-sm space-y-3">
+                <h2 class="text-xs font-bold tracking-wider text-slate-400 uppercase">JADWAL MANJA (RESCHEDULE)</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="bg-slate-700/50 text-slate-300 border-b border-slate-700">
+                                <th class="p-2.5">STO</th>
+                                <th class="p-2.5 text-center">21/08</th>
+                                <th class="p-2.5 text-center">22/08</th>
+                                <th class="p-2.5 text-center">25/08</th>
+                                <th class="p-2.5 text-center">27/08</th>
+                                <th class="p-2.5 text-center">28/08</th>
+                                <th class="p-2.5 text-center">29/08</th>
+                                <th class="p-2.5 text-center">30/08</th>
+                                <th class="p-2.5 text-center">01/07</th>
+                                <th class="p-2.5 text-center">03/07</th>
+                                <th class="p-2.5 text-center">04/0</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-700/50 text-slate-300">
+                            <tr><td class="p-2.5 font-medium">JAG</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center text-blue-400">2</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center text-blue-400">2</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center text-blue-400">2</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center">-</td></tr>
+                            <tr><td class="p-2.5 font-medium">KBY</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center text-blue-400">3</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center text-blue-400">2</td></tr>
+                            <tr><td class="p-2.5 font-medium">KLD</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td></tr>
+                            <tr><td class="p-2.5 font-medium">PSM</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td></tr>
+                            <tr><td class="p-2.5 font-medium">RMG</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center text-blue-400">1</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td><td class="p-2.5 text-center">-</td></tr>
+                            <tr class="bg-slate-700/45 font-bold border-t border-slate-600">
+                                <td class="p-2.5">Σ</td>
+                                <td class="p-2.5 text-center">1</td>
+                                <td class="p-2.5 text-center">2</td>
+                                <td class="p-2.5 text-center">2</td>
+                                <td class="p-2.5 text-center">3</td>
+                                <td class="p-2.5 text-center">1</td>
+                                <td class="p-2.5 text-center">1</td>
+                                <td class="p-2.5 text-center">3</td>
+                                <td class="p-2.5 text-center">3</td>
+                                <td class="p-2.5 text-center">2</td>
+                                <td class="p-2.5 text-center">2</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-[11px] text-slate-400 italic">kolom = tanggal manja (DD/MM) - klik angka untuk list pelanggan - sumber: Tgl. Manja (jika RESCHEDULE)</p>
             </div>
         </section>
 
     </div>
 
+    <!-- Script Chart.js -->
     <script>
-        // Theme toggler
-        function setTheme(mode) {
-            if (mode === 'dark') {
-                document.documentElement.classList.add('dark');
-                document.getElementById('btn-dark').className = 'px-3 py-1 bg-indigo-600 text-white rounded-lg shadow-sm';
-                document.getElementById('btn-light').className = 'px-3 py-1 text-slate-600 dark:text-slate-300 rounded-lg';
-                localStorage.setItem('theme', 'dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-                document.getElementById('btn-light').className = 'px-3 py-1 bg-white text-slate-800 rounded-lg shadow-sm';
-                document.getElementById('btn-dark').className = 'px-3 py-1 text-slate-600 rounded-lg';
-                localStorage.setItem('theme', 'light');
+        const ctx = document.getElementById('serviceAreaChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['JAKAGARSA', 'KEBAYORAN', 'KLENDER', 'PASAR MINGGU', 'RAWAMANGUN'],
+                datasets: [{
+                    data: [98, 162, 89, 105, 186],
+                    backgroundColor: ['#3b82f6', '#facc15', '#ec4899', '#34d399', '#a855f7'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                cutout: '70%'
             }
-        }
-        if (localStorage.getItem('theme') === 'dark') setTheme('dark'); else setTheme('light');
-
-        // Date header
-        const now = new Date();
-        const options = { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' };
-        document.getElementById('fetch-time').innerText = 'fetched ' + now.toLocaleDateString('id-ID', options) + ' WIB';
-        document.getElementById('current-date-str').innerText = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + ' pukul ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
-
-        const CSV_URL = "https://docs.google.com/spreadsheets/d/1uo6uFeaznYQxG2ElkQpgwIYzGDh108zYIfIVtJgZdvQ/export?format=csv";
-        let chartInstance = null;
-
-        function loadSheetData() {
-            Papa.parse(CSV_URL, {
-                download: true,
-                header: true,
-                skipEmptyLines: true,
-                complete: function(results) {
-                    processDashboard(results.data);
-                },
-                error: function(err) {
-                    console.error("Gagal mengambil Google Sheet:", err);
-                    renderDefaultTable();
-                }
-            });
-        }
-
-        function renderDefaultTable() {
-            const defaultRows = [
-                { area: 'JAGAKARSA', dist: 98, ongoing: 16, resch: '-', kendala: 42, sukses: 40, pct: '41%', tekRep: 45, tekHadir: 25, gap: -20, prod: 1.6 },
-                { area: 'KEBAYORAN', dist: 162, ongoing: 133, resch: '-', kendala: '-', sukses: 29, pct: '18%', tekRep: 27, tekHadir: 25, gap: -2, prod: 1.2 },
-                { area: 'KLENDER', dist: 89, ongoing: 40, resch: 7, kendala: 14, sukses: 28, pct: '31%', tekRep: 18, tekHadir: 19, gap: 1, prod: 1.5 },
-                { area: 'PASAR MINGGU', dist: 106, ongoing: 65, resch: '-', kendala: '-', sukses: 41, pct: '39%', tekRep: 25, tekHadir: 13, gap: -12, prod: 3.2 },
-                { area: 'RAWAMANGUN', dist: 186, ongoing: 143, resch: '-', kendala: '-', sukses: 43, pct: '23%', tekRep: 27, tekHadir: 13, gap: -14, prod: 3.3 },
-            ];
-            populateTable(defaultRows);
-            renderChart([98, 162, 89, 106, 186], ['JAGAKARSA', 'KEBAYORAN', 'KLENDER', 'PASAR MINGGU', 'RAWAMANGUN']);
-        }
-
-        function processDashboard(rows) {
-            renderDefaultTable();
-        }
-
-        function populateTable(rows) {
-            const tbody = document.getElementById('report-table-body');
-            let html = '';
-            let tDist=0, tOng=0, tKen=0, tSuk=0, tTekR=0, tTekH=0;
-
-            rows.forEach(r => {
-                tDist += Number(r.dist) || 0;
-                tOng += Number(r.ongoing) || 0;
-                tKen += Number(r.kendala) || 0;
-                tSuk += Number(r.sukses) || 0;
-                tTekR += Number(r.tekRep) || 0;
-                tTekH += Number(r.tekHadir) || 0;
-
-                html += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition">
-                    <td class="py-3 px-2 font-bold">${r.area}</td>
-                    <td class="py-3 px-2 text-center">${r.dist}</td>
-                    <td class="py-3 px-2 text-center">${r.ongoing}</td>
-                    <td class="py-3 px-2 text-center">${r.resch}</td>
-                    <td class="py-3 px-2 text-center">${r.kendala}</td>
-                    <td class="py-3 px-2 text-center">${r.sukses}</td>
-                    <td class="py-3 px-2 text-center">${r.pct}</td>
-                    <td class="py-3 px-2 text-center">${r.tekRep}</td>
-                    <td class="py-3 px-2 text-center">${r.tekHadir}</td>
-                    <td class="py-3 px-2 text-center font-bold ${r.gap < 0 ? 'text-rose-500':'text-emerald-500'}">${r.gap}</td>
-                    <td class="py-3 px-2 text-center text-indigo-600 dark:text-indigo-400 font-bold">${r.prod}</td>
-                </tr>`;
-            });
-
-            html += `<tr class="bg-slate-50 dark:bg-slate-700/30 font-black">
-                <td class="py-3 px-2">Σ TOTAL</td>
-                <td class="py-3 px-2 text-center">${tDist}</td>
-                <td class="py-3 px-2 text-center">${tOng}</td>
-                <td class="py-3 px-2 text-center">7</td>
-                <td class="py-3 px-2 text-center">${tKen}</td>
-                <td class="py-3 px-2 text-center">${tSuk}</td>
-                <td class="py-3 px-2 text-center">28%</td>
-                <td class="py-3 px-2 text-center">142</td>
-                <td class="py-3 px-2 text-center">95</td>
-                <td class="py-3 px-2 text-center text-rose-500">-47</td>
-                <td class="py-3 px-2 text-center text-indigo-600 dark:text-indigo-400">1.9</td>
-            </tr>`;
-
-            tbody.innerHTML = html;
-        }
-
-        function renderChart(dataVals, labels) {
-            const ctx = document.getElementById('serviceAreaChart').getContext('2d');
-            if(chartInstance) chartInstance.destroy();
-            
-            const colors = ['#3b82f6', '#ec4899', '#eab308', '#10b981', '#a855f7'];
-            
-            chartInstance = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        data: dataVals,
-                        backgroundColor: colors,
-                        borderWidth: 0
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    cutout: '70%'
-                }
-            });
-
-            const legendContainer = document.getElementById('service-legend');
-            let lHtml = '';
-            const totalSum = dataVals.reduce((a,b)=>a+b, 0);
-            labels.forEach((lbl, idx) => {
-                const val = dataVals[idx];
-                const pct = Math.round((val / totalSum) * 100);
-                lHtml += `<div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <span class="w-3 h-3 rounded-full inline-block" style="background-color: ${colors[idx]}"></span>
-                        <span class="text-slate-600 dark:text-slate-300 font-medium">${lbl}</span>
-                    </div>
-                    <div class="flex gap-4 font-bold text-slate-700 dark:text-slate-200">
-                        <span>${val}</span>
-                        <span class="text-slate-400 w-8 text-right">${pct}%</span>
-                    </div>
-                </div>`;
-            });
-            legendContainer.innerHTML = lHtml;
-        }
-
-        window.onload = loadSheetData;
+        });
     </script>
 </body>
 </html>
