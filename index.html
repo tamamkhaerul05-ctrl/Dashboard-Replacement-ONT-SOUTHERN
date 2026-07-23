@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Dashboard - Google Sheets</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for real-time charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- PapaParse for parsing CSV from Google Sheets -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-screen">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-slate-800 border-r border-slate-700 hidden md:flex flex-col">
+            <div class="p-6 border-b border-slate-700">
+                <h1 class="text-xl font-bold text-indigo-400">Live Dashboard</h1>
+                <p class="text-xs text-slate-400 mt-1">Real-time Google Sheets Sync</p>
+            </div>
+            <nav class="flex-1 p-4 space-y-2">
+                <a href="#" class="flex items-center gap-3 px-4 py-2.5 bg-indigo-600 text-white rounded-lg font-medium">📊 Overview</a>
+                <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-slate-300 hover:bg-slate-700 rounded-lg transition">📁 Data Tabel</a>
+                <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-slate-300 hover:bg-slate-700 rounded-lg transition">⚙️ Pengaturan</a>
+            </nav>
+            <div class="p-4 border-t border-slate-700 text-xs text-slate-500 text-center">
+                Powered by Vercel & Google Sheets
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-y-auto">
+            <!-- Header -->
+            <header class="bg-slate-800 border-b border-slate-700 px-8 py-4 flex justify-between items-center">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">Dashboard Utama</h2>
+                    <p class="text-sm text-slate-400">Data diperbarui secara otomatis dari Google Spreadsheet</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span id="sync-status" class="px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-medium rounded-full border border-emerald-500/20 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Sync Active
+                    </span>
+                    <button onclick="fetchSheetData()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition shadow-lg shadow-indigo-600/20">
+                        🔄 Refresh Data
+                    </button>
+                </div>
+            </header>
+
+            <!-- Content Body -->
+            <div class="p-8 space-y-8">
+                <!-- Metric Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
+                        <p class="text-sm font-medium text-slate-400">Total Baris Data</p>
+                        <h3 id="stat-total-rows" class="text-3xl font-bold text-white mt-2">0</h3>
+                        <span class="text-xs text-emerald-400 mt-2 inline-block">Terhubung ke Spreadsheet</span>
+                    </div>
+                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
+                        <p class="text-sm font-medium text-slate-400">Kolom Terdeteksi</p>
+                        <h3 id="stat-total-cols" class="text-3xl font-bold text-white mt-2">0</h3>
+                        <span class="text-xs text-indigo-400 mt-2 inline-block">Struktur Aktif</span>
+                    </div>
+                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
+                        <p class="text-sm font-medium text-slate-400">Pembaruan Terakhir</p>
+                        <h3 id="stat-last-update" class="text-lg font-semibold text-white mt-2">-</h3>
+                        <span class="text-xs text-slate-400 mt-2 inline-block">Zona Waktu Lokal</span>
+                    </div>
+                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
+                        <p class="text-sm font-medium text-slate-400">Status Deployment</p>
+                        <h3 class="text-xl font-bold text-emerald-400 mt-2">Ready on Vercel</h3>
+                        <span class="text-xs text-slate-400 mt-2 inline-block">Serverless Hosting</span>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
+                        <h3 class="text-lg font-semibold text-white mb-4">Grafik Analisis Data</h3>
+                        <div class="h-72 flex items-center justify-center">
+                            <canvas id="mainChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
+                        <h3 class="text-lg font-semibold text-white mb-4">Distribusi Kategori / Kolom</h3>
+                        <div class="h-72 flex items-center justify-center">
+                            <canvas id="secondaryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Table Section -->
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="p-6 border-b border-slate-700 flex justify-between items-center">
+                        <h3 class="text-lg font-semibold text-white">Tabel Data Spreadsheet</h3>
+                        <input type="text" id="searchInput" placeholder="Cari data..." onkeyup="filterTable()" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500 w-64">
+                    </div>
+                    <div class="overflow-x-auto max-h-96">
+                        <table id="dataTable" class="w-full text-left border-collapse">
+                            <thead id="tableHeader" class="bg-slate-900/50 text-slate-400 text-xs uppercase sticky top-0 border-b border-slate-700"></thead>
+                            <tbody id="tableBody" class="divide-y divide-slate-700 text-sm text-slate-300"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const SPREADSHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1uo6uFeaznYQxG2ElkQpgwIYzGDh108zYIfIVtJgZdvQ/export?format=csv";
+
+        let mainChartInstance = null;
+        let secondaryChartInstance = null;
+        let rawDataStore = [];
+
+        function fetchSheetData() {
+            document.getElementById('sync-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Mengambil data...';
+            
+            Papa.parse(SPREADSHEET_CSV_URL, {
+                download: true,
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    rawDataStore = results.data;
+                    document.getElementById('sync-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Sync Active';
+                    document.getElementById('stat-last-update').innerText = new Date().toLocaleTimeString();
+                    
+                    if(rawDataStore.length > 0) {
+                        renderDashboard(rawDataStore);
+                    }
+                },
+                error: function(err) {
+                    console.error("Gagal memuat Google Sheet:", err);
+                    document.getElementById('sync-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Gagal Memuat Data (Cek Akses Link)';
+                }
+            });
+        }
+
+        function renderDashboard(data) {
+            const columns = Object.keys(data[0]);
+            
+            document.getElementById('stat-total-rows').innerText = data.length;
+            document.getElementById('stat-total-cols').innerText = columns.length;
+
+            const thead = document.getElementById('tableHeader');
+            thead.innerHTML = `<tr>${columns.map(col => `<th class="px-6 py-3 font-semibold">${col}</th>`).join('')}</tr>`;
+
+            renderTableRows(data, columns);
+            renderCharts(data, columns);
+        }
+
+        function renderTableRows(data, columns) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = data.map(row => {
+                return `<tr class="hover:bg-slate-700/50 transition">` + 
+                    columns.map(col => `<td class="px-6 py-3.5 whitespace-nowrap">${row[col] || ''}</td>`).join('') +
+                    `</tr>`;
+            }).join('');
+        }
+
+        function filterTable() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = rawDataStore.filter(row => {
+                return Object.values(row).some(val => String(val).toLowerCase().includes(query));
+            });
+            if(rawDataStore.length > 0) {
+                renderTableRows(filtered, Object.keys(rawDataStore[0]));
+            }
+        }
+
+        function renderCharts(data, columns) {
+            const labels = data.map((item, index) => item[columns[0]] || `Item ${index + 1}`).slice(0, 15);
+            let valueCol = columns[1] || columns[0];
+            const values = data.map(item => parseFloat(item[valueCol]) || 0).slice(0, 15);
+
+            const ctx1 = document.getElementById('mainChart').getContext('2d');
+            if(mainChartInstance) mainChartInstance.destroy();
+            mainChartInstance = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: valueCol,
+                        data: values,
+                        backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                        borderColor: 'rgba(99, 102, 241, 1)',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('secondaryChart').getContext('2d');
+            if(secondaryChartInstance) secondaryChartInstance.destroy();
+            secondaryChartInstance = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: labels.slice(0, 5),
+                    datasets: [{
+                        data: values.slice(0, 5),
+                        backgroundColor: [
+                            'rgba(99, 102, 241, 0.9)',
+                            'rgba(168, 85, 247, 0.9)',
+                            'rgba(236, 72, 153, 0.9)',
+                            'rgba(59, 130, 246, 0.9)',
+                            'rgba(16, 185, 129, 0.9)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', boxWidth: 12 } } 
+                    }
+                }
+            });
+        }
+
+        window.onload = function() {
+            fetchSheetData();
+            setInterval(fetchSheetData, 60000);
+        };
+    </script>
+</body>
+</html>
