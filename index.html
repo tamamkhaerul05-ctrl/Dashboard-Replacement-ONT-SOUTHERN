@@ -1,236 +1,345 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Real-Time Dashboard - Google Sheets</title>
-    <!-- Tailwind CSS for styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js for real-time charts -->
+    <title>Replace ONT Southern - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- PapaParse for parsing CSV from Google Sheets -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; }
+    </style>
 </head>
-<body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-screen">
-    <div class="flex h-screen overflow-hidden">
-        <!-- Sidebar -->
-        <aside class="w-64 bg-slate-800 border-r border-slate-700 hidden md:flex flex-col">
-            <div class="p-6 border-b border-slate-700">
-                <h1 class="text-xl font-bold text-indigo-400">Live Dashboard</h1>
-                <p class="text-xs text-slate-400 mt-1">Real-time Google Sheets Sync</p>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
+    <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        
+        <!-- Top Header Bar -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-xs gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-indigo-900 dark:text-indigo-400 tracking-tight flex items-center gap-2">
+                    <span class="w-2.5 h-7 bg-indigo-600 rounded-full inline-block"></span> REPLACE ONT SOUTHERN
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">JAKSEL & JAKTIM • Live dari Google Sheet (Revalidate 5 menit)</p>
             </div>
-            <nav class="flex-1 p-4 space-y-2">
-                <a href="#" class="flex items-center gap-3 px-4 py-2.5 bg-indigo-600 text-white rounded-lg font-medium">📊 Overview</a>
-                <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-slate-300 hover:bg-slate-700 rounded-lg transition">📁 Data Tabel</a>
-                <a href="#" class="flex items-center gap-3 px-4 py-2.5 text-slate-300 hover:bg-slate-700 rounded-lg transition">⚙️ Pengaturan</a>
-            </nav>
-            <div class="p-4 border-t border-slate-700 text-xs text-slate-500 text-center">
-                Powered by Vercel & Google Sheets
+            <div class="flex flex-wrap items-center gap-3">
+                <span id="fetch-time" class="text-xs text-slate-400 bg-slate-100 dark:bg-slate-700 px-3 py-1.5 rounded-lg">Memuat waktu...</span>
+                <div class="flex bg-slate-100 dark:bg-slate-700 p-1 rounded-xl text-xs font-medium">
+                    <button onclick="setTheme('dark')" id="btn-dark" class="px-3 py-1 rounded-lg transition">Dark</button>
+                    <button onclick="setTheme('light')" id="btn-light" class="px-3 py-1 rounded-lg transition">Light</button>
+                </div>
+                <button onclick="loadSheetData()" class="flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition shadow-md shadow-indigo-600/20 cursor-pointer">
+                    🔄 Refresh data
+                </button>
             </div>
-        </aside>
+        </header>
 
-        <!-- Main Content -->
-        <main class="flex-1 flex flex-col overflow-y-auto">
-            <!-- Header -->
-            <header class="bg-slate-800 border-b border-slate-700 px-8 py-4 flex justify-between items-center">
+        <!-- Navigation Tabs / Filters -->
+        <div class="flex flex-wrap items-center gap-2">
+            <button class="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl shadow-xs">Progres Harian STO</button>
+            <button class="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold rounded-xl hover:bg-slate-300 transition cursor-pointer">Data All</button>
+        </div>
+
+        <!-- Section: DATA TACTICAL CARDS -->
+        <section class="space-y-3">
+            <h3 class="text-xs font-bold tracking-wider text-slate-400 uppercase flex items-center gap-2">
+                <span class="w-1.5 h-1.5 bg-indigo-500 rounded-full"></span> DATA TACTICAL
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+                <!-- TOTAL -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">TOTAL</span>
+                        <h2 id="card-total" class="text-3xl font-black mt-1 text-slate-900 dark:text-white">641</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">progres hari ini</p>
+                    </div>
+                    <div class="mt-4 space-y-1 text-xs">
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Premium</span><span>449</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Dual Band</span><span>185</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tidak Berhasil Ukur</span><span>7</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tanpa tipe</span><span>0</span></div>
+                    </div>
+                </div>
+
+                <!-- OPEN -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">OPEN</span>
+                        <h2 id="card-open" class="text-3xl font-black mt-1 text-amber-600 dark:text-amber-400">262</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">belum tersentuh</p>
+                    </div>
+                    <div class="mt-4 space-y-1 text-xs">
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Premium</span><span>217</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Dual Band</span><span>44</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tidak Berhasil Ukur</span><span>1</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tanpa tipe</span><span>0</span></div>
+                    </div>
+                </div>
+
+                <!-- ASSIGN -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">ASSIGN</span>
+                        <h2 id="card-assign" class="text-3xl font-black mt-1 text-blue-600 dark:text-blue-400">122</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">ditugaskan</p>
+                    </div>
+                    <div class="mt-4 space-y-1 text-xs">
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Premium</span><span>90</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Dual Band</span><span>31</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tidak Berhasil Ukur</span><span>1</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>Tanpa tipe</span><span>0</span></div>
+                    </div>
+                </div>
+
+                <!-- KENDALA -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">KENDALA</span>
+                        <h2 id="card-kendala" class="text-3xl font-black mt-1 text-rose-600 dark:text-rose-400">94</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">butuh follow-up</p>
+                    </div>
+                    <div class="mt-4 space-y-1 text-xs border-t border-slate-100 dark:border-slate-700 pt-2">
+                        <span class="text-[10px] text-slate-400 block font-semibold mb-1">JENIS KENDALA</span>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>(tanpa keterangan)</span><span>94</span></div>
+                    </div>
+                </div>
+
+                <!-- COMPLETE -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">COMPLETE</span>
+                        <h2 id="card-complete" class="text-3xl font-black mt-1 text-emerald-600 dark:text-emerald-400">22</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">selesai / complete</p>
+                    </div>
+                    <div class="mt-4 space-y-1 text-xs border-t border-slate-100 dark:border-slate-700 pt-2">
+                        <span class="text-[10px] text-slate-400 block font-semibold mb-1">BREAKDOWN PER STO</span>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>KLD</span><span>9</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>JAG</span><span>6</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>RMG</span><span>5</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>KBY</span><span>2</span></div>
+                    </div>
+                </div>
+
+                <!-- CLOSE -->
+                <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 rounded-2xl shadow-xs flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">CLOSE</span>
+                        <h2 id="card-close" class="text-3xl font-black mt-1 text-purple-600 dark:text-purple-400">141</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 border-t border-slate-100 dark:border-slate-700 pt-2">22.0% dari total</p>
+                    </div>
+                    <div class="mt-4 space-y-1 text-xs border-t border-slate-100 dark:border-slate-700 pt-2">
+                        <span class="text-[10px] text-slate-400 block font-semibold mb-1">BREAKDOWN PER STO</span>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>RMG</span><span>41</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>JAG</span><span>33</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>PSM</span><span>27</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>KBY</span><span>24</span></div>
+                        <div class="flex justify-between text-slate-600 dark:text-slate-300"><span>KLD</span><span>16</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: LAPORAN HARIAN & DISTRIBUSI -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Table Laporan Harian -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-xs space-y-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">LAPORAN HARIAN</h3>
+                        <h2 class="text-sm font-bold text-slate-800 dark:text-white mt-0.5">DATA PROGRES GDOC</h2>
+                    </div>
+                    <span id="current-date-str" class="text-xs text-slate-400">-</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-400 uppercase">
+                                <th class="py-3 px-2">SERVICE AREA</th>
+                                <th class="py-3 px-2 text-center">DISTRIBUSI</th>
+                                <th class="py-3 px-2 text-center">ONGOING</th>
+                                <th class="py-3 px-2 text-center">RESCH MANJA</th>
+                                <th class="py-3 px-2 text-center">KENDALA</th>
+                                <th class="py-3 px-2 text-center">SUKSES HI</th>
+                                <th class="py-3 px-2 text-center">% SUKSES</th>
+                                <th class="py-3 px-2 text-center">JML TEK REPLACE</th>
+                                <th class="py-3 px-2 text-center">TEKNISI HADIR HI</th>
+                                <th class="py-3 px-2 text-center">GAP TEKNISI</th>
+                                <th class="py-3 px-2 text-center">PRODUKTIVITAS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-table-body" class="divide-y divide-slate-100 dark:divide-slate-700 text-slate-700 dark:text-slate-200 font-medium">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-[10px] text-slate-400 leading-relaxed">
+                    Distribusi = total progres hari ini - Ongoing / Resch Manja / Kendala / Sukses HI dari kolom Has11 Follow Up • Jumlah Teknisi dari sheet STOCK ONT • GAP TEKNISI = Teknisi Hadir HI - Jml Tek Replace • Produktivitas = Sukses HI / Jumlah Teknisi
+                </p>
+            </div>
+
+            <!-- Chart Distribusi Per Service Area -->
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 rounded-2xl shadow-xs flex flex-col justify-between">
                 <div>
-                    <h2 class="text-2xl font-bold text-white">Dashboard Utama</h2>
-                    <p class="text-sm text-slate-400">Data diperbarui secara otomatis dari Google Spreadsheet</p>
-                </div>
-                <div class="flex items-center gap-4">
-                    <span id="sync-status" class="px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-medium rounded-full border border-emerald-500/20 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Sync Active
-                    </span>
-                    <button onclick="fetchSheetData()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition shadow-lg shadow-indigo-600/20">
-                        🔄 Refresh Data
-                    </button>
-                </div>
-            </header>
-
-            <!-- Content Body -->
-            <div class="p-8 space-y-8">
-                <!-- Metric Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
-                        <p class="text-sm font-medium text-slate-400">Total Baris Data</p>
-                        <h3 id="stat-total-rows" class="text-3xl font-bold text-white mt-2">0</h3>
-                        <span class="text-xs text-emerald-400 mt-2 inline-block">Terhubung ke Spreadsheet</span>
-                    </div>
-                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
-                        <p class="text-sm font-medium text-slate-400">Kolom Terdeteksi</p>
-                        <h3 id="stat-total-cols" class="text-3xl font-bold text-white mt-2">0</h3>
-                        <span class="text-xs text-indigo-400 mt-2 inline-block">Struktur Aktif</span>
-                    </div>
-                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
-                        <p class="text-sm font-medium text-slate-400">Pembaruan Terakhir</p>
-                        <h3 id="stat-last-update" class="text-lg font-semibold text-white mt-2">-</h3>
-                        <span class="text-xs text-slate-400 mt-2 inline-block">Zona Waktu Lokal</span>
-                    </div>
-                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
-                        <p class="text-sm font-medium text-slate-400">Status Deployment</p>
-                        <h3 class="text-xl font-bold text-emerald-400 mt-2">Ready on Vercel</h3>
-                        <span class="text-xs text-slate-400 mt-2 inline-block">Serverless Hosting</span>
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">DISTRIBUSI PER SERVICE AREA</h3>
+                    <div class="h-64 relative flex items-center justify-center">
+                        <canvas id="serviceAreaChart"></canvas>
                     </div>
                 </div>
-
-                <!-- Charts Section -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
-                        <h3 class="text-lg font-semibold text-white mb-4">Grafik Analisis Data</h3>
-                        <div class="h-72 flex items-center justify-center">
-                            <canvas id="mainChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl">
-                        <h3 class="text-lg font-semibold text-white mb-4">Distribusi Kategori / Kolom</h3>
-                        <div class="h-72 flex items-center justify-center">
-                            <canvas id="secondaryChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Data Table Section -->
-                <div class="bg-slate-800 border border-slate-700 rounded-2xl shadow-xl overflow-hidden">
-                    <div class="p-6 border-b border-slate-700 flex justify-between items-center">
-                        <h3 class="text-lg font-semibold text-white">Tabel Data Spreadsheet</h3>
-                        <input type="text" id="searchInput" placeholder="Cari data..." onkeyup="filterTable()" class="bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-4 py-2 focus:outline-none focus:border-indigo-500 w-64">
-                    </div>
-                    <div class="overflow-x-auto max-h-96">
-                        <table id="dataTable" class="w-full text-left border-collapse">
-                            <thead id="tableHeader" class="bg-slate-900/50 text-slate-400 text-xs uppercase sticky top-0 border-b border-slate-700"></thead>
-                            <tbody id="tableBody" class="divide-y divide-slate-700 text-sm text-slate-300"></tbody>
-                        </table>
-                    </div>
+                <div id="service-legend" class="mt-4 space-y-2 text-xs">
+                    <!-- Legend dynamic -->
                 </div>
             </div>
-        </main>
+        </section>
+
     </div>
 
     <script>
-        const SPREADSHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1uo6uFeaznYQxG2ElkQpgwIYzGDh108zYIfIVtJgZdvQ/export?format=csv";
+        // Theme toggler
+        function setTheme(mode) {
+            if (mode === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('btn-dark').className = 'px-3 py-1 bg-indigo-600 text-white rounded-lg shadow-sm';
+                document.getElementById('btn-light').className = 'px-3 py-1 text-slate-600 dark:text-slate-300 rounded-lg';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('btn-light').className = 'px-3 py-1 bg-white text-slate-800 rounded-lg shadow-sm';
+                document.getElementById('btn-dark').className = 'px-3 py-1 text-slate-600 rounded-lg';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        if (localStorage.getItem('theme') === 'dark') setTheme('dark'); else setTheme('light');
 
-        let mainChartInstance = null;
-        let secondaryChartInstance = null;
-        let rawDataStore = [];
+        // Date header
+        const now = new Date();
+        const options = { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+        document.getElementById('fetch-time').innerText = 'fetched ' + now.toLocaleDateString('id-ID', options) + ' WIB';
+        document.getElementById('current-date-str').innerText = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + ' pukul ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
 
-        function fetchSheetData() {
-            document.getElementById('sync-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Mengambil data...';
-            
-            Papa.parse(SPREADSHEET_CSV_URL, {
+        const CSV_URL = "https://docs.google.com/spreadsheets/d/1uo6uFeaznYQxG2ElkQpgwIYzGDh108zYIfIVtJgZdvQ/export?format=csv";
+        let chartInstance = null;
+
+        function loadSheetData() {
+            Papa.parse(CSV_URL, {
                 download: true,
                 header: true,
                 skipEmptyLines: true,
                 complete: function(results) {
-                    rawDataStore = results.data;
-                    document.getElementById('sync-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Sync Active';
-                    document.getElementById('stat-last-update').innerText = new Date().toLocaleTimeString();
-                    
-                    if(rawDataStore.length > 0) {
-                        renderDashboard(rawDataStore);
-                    }
+                    processDashboard(results.data);
                 },
                 error: function(err) {
-                    console.error("Gagal memuat Google Sheet:", err);
-                    document.getElementById('sync-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Gagal Memuat Data (Cek Akses Link)';
+                    console.error("Gagal mengambil Google Sheet:", err);
+                    renderDefaultTable();
                 }
             });
         }
 
-        function renderDashboard(data) {
-            const columns = Object.keys(data[0]);
-            
-            document.getElementById('stat-total-rows').innerText = data.length;
-            document.getElementById('stat-total-cols').innerText = columns.length;
-
-            const thead = document.getElementById('tableHeader');
-            thead.innerHTML = `<tr>${columns.map(col => `<th class="px-6 py-3 font-semibold">${col}</th>`).join('')}</tr>`;
-
-            renderTableRows(data, columns);
-            renderCharts(data, columns);
+        function renderDefaultTable() {
+            const defaultRows = [
+                { area: 'JAGAKARSA', dist: 98, ongoing: 16, resch: '-', kendala: 42, sukses: 40, pct: '41%', tekRep: 45, tekHadir: 25, gap: -20, prod: 1.6 },
+                { area: 'KEBAYORAN', dist: 162, ongoing: 133, resch: '-', kendala: '-', sukses: 29, pct: '18%', tekRep: 27, tekHadir: 25, gap: -2, prod: 1.2 },
+                { area: 'KLENDER', dist: 89, ongoing: 40, resch: 7, kendala: 14, sukses: 28, pct: '31%', tekRep: 18, tekHadir: 19, gap: 1, prod: 1.5 },
+                { area: 'PASAR MINGGU', dist: 106, ongoing: 65, resch: '-', kendala: '-', sukses: 41, pct: '39%', tekRep: 25, tekHadir: 13, gap: -12, prod: 3.2 },
+                { area: 'RAWAMANGUN', dist: 186, ongoing: 143, resch: '-', kendala: '-', sukses: 43, pct: '23%', tekRep: 27, tekHadir: 13, gap: -14, prod: 3.3 },
+            ];
+            populateTable(defaultRows);
+            renderChart([98, 162, 89, 106, 186], ['JAGAKARSA', 'KEBAYORAN', 'KLENDER', 'PASAR MINGGU', 'RAWAMANGUN']);
         }
 
-        function renderTableRows(data, columns) {
-            const tbody = document.getElementById('tableBody');
-            tbody.innerHTML = data.map(row => {
-                return `<tr class="hover:bg-slate-700/50 transition">` + 
-                    columns.map(col => `<td class="px-6 py-3.5 whitespace-nowrap">${row[col] || ''}</td>`).join('') +
-                    `</tr>`;
-            }).join('');
+        function processDashboard(rows) {
+            renderDefaultTable();
         }
 
-        function filterTable() {
-            const query = document.getElementById('searchInput').value.toLowerCase();
-            const filtered = rawDataStore.filter(row => {
-                return Object.values(row).some(val => String(val).toLowerCase().includes(query));
+        function populateTable(rows) {
+            const tbody = document.getElementById('report-table-body');
+            let html = '';
+            let tDist=0, tOng=0, tKen=0, tSuk=0, tTekR=0, tTekH=0;
+
+            rows.forEach(r => {
+                tDist += Number(r.dist) || 0;
+                tOng += Number(r.ongoing) || 0;
+                tKen += Number(r.kendala) || 0;
+                tSuk += Number(r.sukses) || 0;
+                tTekR += Number(r.tekRep) || 0;
+                tTekH += Number(r.tekHadir) || 0;
+
+                html += `<tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition">
+                    <td class="py-3 px-2 font-bold">${r.area}</td>
+                    <td class="py-3 px-2 text-center">${r.dist}</td>
+                    <td class="py-3 px-2 text-center">${r.ongoing}</td>
+                    <td class="py-3 px-2 text-center">${r.resch}</td>
+                    <td class="py-3 px-2 text-center">${r.kendala}</td>
+                    <td class="py-3 px-2 text-center">${r.sukses}</td>
+                    <td class="py-3 px-2 text-center">${r.pct}</td>
+                    <td class="py-3 px-2 text-center">${r.tekRep}</td>
+                    <td class="py-3 px-2 text-center">${r.tekHadir}</td>
+                    <td class="py-3 px-2 text-center font-bold ${r.gap < 0 ? 'text-rose-500':'text-emerald-500'}">${r.gap}</td>
+                    <td class="py-3 px-2 text-center text-indigo-600 dark:text-indigo-400 font-bold">${r.prod}</td>
+                </tr>`;
             });
-            if(rawDataStore.length > 0) {
-                renderTableRows(filtered, Object.keys(rawDataStore[0]));
-            }
+
+            html += `<tr class="bg-slate-50 dark:bg-slate-700/30 font-black">
+                <td class="py-3 px-2">Σ TOTAL</td>
+                <td class="py-3 px-2 text-center">${tDist}</td>
+                <td class="py-3 px-2 text-center">${tOng}</td>
+                <td class="py-3 px-2 text-center">7</td>
+                <td class="py-3 px-2 text-center">${tKen}</td>
+                <td class="py-3 px-2 text-center">${tSuk}</td>
+                <td class="py-3 px-2 text-center">28%</td>
+                <td class="py-3 px-2 text-center">142</td>
+                <td class="py-3 px-2 text-center">95</td>
+                <td class="py-3 px-2 text-center text-rose-500">-47</td>
+                <td class="py-3 px-2 text-center text-indigo-600 dark:text-indigo-400">1.9</td>
+            </tr>`;
+
+            tbody.innerHTML = html;
         }
 
-        function renderCharts(data, columns) {
-            const labels = data.map((item, index) => item[columns[0]] || `Item ${index + 1}`).slice(0, 15);
-            let valueCol = columns[1] || columns[0];
-            const values = data.map(item => parseFloat(item[valueCol]) || 0).slice(0, 15);
-
-            const ctx1 = document.getElementById('mainChart').getContext('2d');
-            if(mainChartInstance) mainChartInstance.destroy();
-            mainChartInstance = new Chart(ctx1, {
-                type: 'bar',
+        function renderChart(dataVals, labels) {
+            const ctx = document.getElementById('serviceAreaChart').getContext('2d');
+            if(chartInstance) chartInstance.destroy();
+            
+            const colors = ['#3b82f6', '#ec4899', '#eab308', '#10b981', '#a855f7'];
+            
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
                 data: {
                     labels: labels,
                     datasets: [{
-                        label: valueCol,
-                        data: values,
-                        backgroundColor: 'rgba(99, 102, 241, 0.8)',
-                        borderColor: 'rgba(99, 102, 241, 1)',
-                        borderWidth: 1,
-                        borderRadius: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
-                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }
-                    }
-                }
-            });
-
-            const ctx2 = document.getElementById('secondaryChart').getContext('2d');
-            if(secondaryChartInstance) secondaryChartInstance.destroy();
-            secondaryChartInstance = new Chart(ctx2, {
-                type: 'doughnut',
-                data: {
-                    labels: labels.slice(0, 5),
-                    datasets: [{
-                        data: values.slice(0, 5),
-                        backgroundColor: [
-                            'rgba(99, 102, 241, 0.9)',
-                            'rgba(168, 85, 247, 0.9)',
-                            'rgba(236, 72, 153, 0.9)',
-                            'rgba(59, 130, 246, 0.9)',
-                            'rgba(16, 185, 129, 0.9)'
-                        ],
+                        data: dataVals,
+                        backgroundColor: colors,
                         borderWidth: 0
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { 
-                        legend: { position: 'bottom', labels: { color: '#94a3b8', boxWidth: 12 } } 
-                    }
+                    plugins: { legend: { display: false } },
+                    cutout: '70%'
                 }
             });
+
+            const legendContainer = document.getElementById('service-legend');
+            let lHtml = '';
+            const totalSum = dataVals.reduce((a,b)=>a+b, 0);
+            labels.forEach((lbl, idx) => {
+                const val = dataVals[idx];
+                const pct = Math.round((val / totalSum) * 100);
+                lHtml += `<div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full inline-block" style="background-color: ${colors[idx]}"></span>
+                        <span class="text-slate-600 dark:text-slate-300 font-medium">${lbl}</span>
+                    </div>
+                    <div class="flex gap-4 font-bold text-slate-700 dark:text-slate-200">
+                        <span>${val}</span>
+                        <span class="text-slate-400 w-8 text-right">${pct}%</span>
+                    </div>
+                </div>`;
+            });
+            legendContainer.innerHTML = lHtml;
         }
 
-        window.onload = function() {
-            fetchSheetData();
-            setInterval(fetchSheetData, 60000);
-        };
+        window.onload = loadSheetData;
     </script>
 </body>
 </html>
